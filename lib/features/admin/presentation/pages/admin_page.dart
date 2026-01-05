@@ -1,3 +1,26 @@
+/// File: lib/features/admin/presentation/pages/admin_page.dart
+/// 
+/// HALAMAN UTAMA ADMIN
+/// ====================
+/// File ini menampilkan halaman utama admin dengan tab untuk Products, Orders, dan Sales.
+/// Menggunakan TabBar untuk navigasi antar halaman admin.
+/// 
+/// FUNGSI UTAMA:
+/// 1. Menampilkan TabBar dengan 3 tab: Products, Orders, Sales
+/// 2. Menampilkan halaman sesuai tab yang dipilih
+/// 3. Logout: Klik logo/logout untuk keluar dari aplikasi
+/// 
+/// TAB:
+/// 1. Products (AdminProductsPage): Mengelola produk (CRUD)
+/// 2. Sales (AdminSalesPage): Melihat statistik penjualan
+/// 3. Orders (AdminOrdersPage): Mengelola order (approve, lihat detail)
+/// 
+/// INPUT DARI USER:
+/// - Klik tab untuk berpindah halaman
+/// - Klik logo/logout untuk logout
+/// 
+/// OUTPUT: Menampilkan halaman admin sesuai tab yang dipilih
+
 import 'package:flutter/material.dart';
 import 'package:kiosk/core/theme/app_theme.dart';
 import 'package:kiosk/core/utils/user_preferences.dart';
@@ -6,6 +29,9 @@ import 'package:kiosk/features/admin/presentation/pages/admin_sales_page.dart';
 import 'package:kiosk/features/admin/presentation/pages/admin_orders_page.dart';
 import 'package:kiosk/features/auth/presentation/pages/login_page.dart';
 
+/// Class AdminPage - Halaman utama admin
+/// 
+/// StatefulWidget karena perlu mengelola state tab yang dipilih.
 class AdminPage extends StatefulWidget {
   const AdminPage({super.key});
 
@@ -13,13 +39,18 @@ class AdminPage extends StatefulWidget {
   State<AdminPage> createState() => _AdminPageState();
 }
 
+/// State class untuk AdminPage
+/// 
+/// Mengelola state tab yang dipilih.
 class _AdminPageState extends State<AdminPage> {
+  // Index tab yang sedang dipilih (0: Products, 1: Sales, 2: Orders)
   int _selectedIndex = 0;
 
+  // List halaman untuk setiap tab
   final List<Widget> _pages = [
-    const AdminProductsPage(),
-    const AdminSalesPage(),
-    const AdminOrdersPage(),
+    const AdminProductsPage(), // Tab 0: Products
+    const AdminSalesPage(), // Tab 1: Sales
+    const AdminOrdersPage(), // Tab 2: Orders
   ];
 
   void _handleLogout(BuildContext context) {

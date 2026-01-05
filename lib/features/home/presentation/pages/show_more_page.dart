@@ -134,14 +134,32 @@ class _ShowMorePageState extends State<ShowMorePage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => _CartModal(
-        cartItems: cartItems,
-        totalPrice: _totalPrice,
-        onDecrease: _decreaseQuantity,
-        onIncrease: _increaseQuantity,
-        getDrinkColor: _getDrinkColor,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) {
+          // Read latest cartItems and totalPrice from parent state using callbacks
+          return _CartModal(
+            getCartItems: () => cartItems,
+            getTotalPrice: () => _totalPrice,
+            onDecrease: (index) {
+              setState(() {
+                _decreaseQuantity(index);
+              });
+              setModalState(() {}); // Trigger rebuild of modal
+            },
+            onIncrease: (index) {
+              setState(() {
+                _increaseQuantity(index);
+              });
+              setModalState(() {}); // Trigger rebuild of modal
+            },
+            getDrinkColor: _getDrinkColor,
+          );
+        },
       ),
-    );
+    ).then((_) {
+      // Rebuild parent when modal closes to ensure cart summary is updated
+      setState(() {});
+    });
   }
 
   @override
@@ -325,15 +343,15 @@ class _CartSummaryBar extends StatelessWidget {
 // Cart Modal - Same as promo_detail_page
 class _CartModal extends StatefulWidget {
   const _CartModal({
-    required this.cartItems,
-    required this.totalPrice,
+    required this.getCartItems,
+    required this.getTotalPrice,
     required this.onDecrease,
     required this.onIncrease,
     required this.getDrinkColor,
   });
 
-  final List<CartItem> cartItems;
-  final int totalPrice;
+  final List<CartItem> Function() getCartItems;
+  final int Function() getTotalPrice;
   final Function(int) onDecrease;
   final Function(int) onIncrease;
   final Color Function(String) getDrinkColor;
@@ -359,8 +377,8 @@ class _CartModalState extends State<_CartModal> {
       context,
       MaterialPageRoute(
         builder: (context) => PaymentPage(
-          cartItems: widget.cartItems,
-          totalPrice: widget.totalPrice,
+          cartItems: widget.getCartItems(),
+          totalPrice: widget.getTotalPrice(),
           tableNumber: _tableNumberController.text.trim(),
           notes: _notesController.text.trim(),
         ),
@@ -416,9 +434,10 @@ class _CartModalState extends State<_CartModal> {
                 child: ListView.builder(
                   controller: scrollController,
                   padding: const EdgeInsets.symmetric(horizontal: 24),
-                  itemCount: widget.cartItems.length + 1,
+                  itemCount: widget.getCartItems().length + 1,
                   itemBuilder: (context, index) {
-                    if (index == widget.cartItems.length) {
+                    final cartItems = widget.getCartItems();
+                    if (index == cartItems.length) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -486,7 +505,7 @@ class _CartModalState extends State<_CartModal> {
                         ],
                       );
                     }
-                    final item = widget.cartItems[index];
+                    final item = cartItems[index];
                     return _CartItemCard(
                       cartItem: item,
                       onDecrease: () => widget.onDecrease(index),
@@ -518,7 +537,7 @@ class _CartModalState extends State<_CartModal> {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         Text(
-                          'Rp ${widget.totalPrice.toString().replaceAllMapped(
+                          'Rp ${widget.getTotalPrice().toString().replaceAllMapped(
                                 RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
                                 (Match m) => '${m[1]}.',
                               )}',

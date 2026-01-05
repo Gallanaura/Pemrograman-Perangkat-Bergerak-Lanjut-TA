@@ -1,11 +1,53 @@
+/// File: lib/features/home/presentation/pages/profile_page.dart
+/// 
+/// HALAMAN PROFIL USER
+/// ====================
+/// File ini menampilkan halaman profil user untuk melihat dan mengedit data profil.
+/// User dapat melihat dan mengedit nama, email, dan nomor HP.
+/// 
+/// FUNGSI UTAMA:
+/// 1. Menampilkan data user (nama, email, nomor HP)
+/// 2. Edit profil: Klik icon edit untuk mengedit setiap field
+/// 3. Logout: Klik tombol logout untuk keluar dari aplikasi
+/// 
+/// KOMPONEN:
+/// - Profile Avatar: Icon profil di bagian atas
+/// - Profile Info Card: Card dengan informasi user
+/// - _ProfileField: Widget untuk menampilkan field dengan icon edit
+/// - Logout Button: Tombol untuk logout
+/// 
+/// INPUT DARI USER:
+/// - Klik icon edit pada field untuk mengedit
+/// - Input data baru di dialog edit
+/// - Klik "Simpan" untuk menyimpan perubahan
+/// - Klik "Logout" untuk keluar
+/// 
+/// PROSES:
+/// 1. _loadUserData(): Memuat data user dari database
+/// 2. _showEditDialog(): Menampilkan dialog edit dengan TextField
+/// 3. AuthRepository.updateUser(): Memperbarui data di database
+/// 4. Reload data setelah update
+/// 
+/// OUTPUT: 
+/// - Data profil terupdate
+/// - Navigate ke LoginPage saat logout
+
 import 'package:flutter/material.dart';
 import 'package:kiosk/core/theme/app_theme.dart';
 import 'package:kiosk/core/utils/user_preferences.dart';
 import 'package:kiosk/features/auth/data/repositories/auth_repository.dart';
 import 'package:kiosk/features/auth/presentation/pages/login_page.dart';
 
+/// Class ProfilePage - Halaman profil user
+/// 
+/// StatefulWidget karena perlu mengelola state data user dan loading.
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  final bool isEmbedded;
+
+  const ProfilePage({
+    super.key,
+    this.isEmbedded = false,
+  });
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -26,14 +68,18 @@ class _ProfilePageState extends State<ProfilePage> {
     final userId = await UserPreferences.getUserId();
     if (userId != null) {
       final user = await _authRepository.getUserById(userId);
-      setState(() {
-        _userData = user;
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _userData = user;
+          _isLoading = false;
+        });
+      }
     } else {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -54,12 +100,15 @@ class _ProfilePageState extends State<ProfilePage> {
               padding: const EdgeInsets.all(24),
               child: Row(
                 children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => Navigator.pop(context),
-                    color: AppColors.brandBrown,
-                  ),
-                  const SizedBox(width: 8),
+                  // Tampilkan tombol back HANYA jika TIDAK embedded
+                  if (!widget.isEmbedded) ...[
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: () => Navigator.pop(context),
+                      color: AppColors.brandBrown,
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   Text(
                     'Profile',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -100,7 +149,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Theme.of(context).cardTheme.color ?? Colors.white,
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
@@ -138,6 +187,14 @@ class _ProfilePageState extends State<ProfilePage> {
                                 : _userData!['phone'],
                             onEdit: () => _showEditDialog('Nomor HP', 'phone', _userData?['phone'] ?? ''),
                           ),
+                          const Divider(height: 32),
+                          // Password
+                          _ProfileField(
+                            icon: Icons.lock_outlined,
+                            label: 'Password',
+                            value: '••••••••', // Tidak menampilkan password asli
+                            onEdit: () => _showChangePasswordDialog(),
+                          ),
                         ],
                       ),
                     ),
@@ -168,7 +225,8 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    // Add padding at bottom to avoid floating header overlap or nav bar
+                    const SizedBox(height: 32),
                   ],
                 ),
               ),
@@ -177,6 +235,194 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
     );
+  }
+
+  /// Dialog untuk mengubah password
+  /// 
+  /// Menampilkan dialog dengan 3 field:
+  /// - Password lama (untuk verifikasi)
+  /// - Password baru
+  /// - Konfirmasi password baru
+  Future<void> _showChangePasswordDialog() async {
+    final oldPasswordController = TextEditingController();
+    final newPasswordController = TextEditingController();
+    final confirmPasswordController = TextEditingController();
+    bool obscureOldPassword = true;
+    bool obscureNewPassword = true;
+    bool obscureConfirmPassword = true;
+    
+    await showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Ubah Password'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Password Lama
+                TextField(
+                  controller: oldPasswordController,
+                  obscureText: obscureOldPassword,
+                  decoration: InputDecoration(
+                    labelText: 'Password Lama',
+                    border: const OutlineInputBorder(),
+                    hintText: 'Masukkan password lama',
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        obscureOldPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          obscureOldPassword = !obscureOldPassword;
+                        });
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // Password Baru
+                TextField(
+                  controller: newPasswordController,
+                  obscureText: obscureNewPassword,
+                  decoration: InputDecoration(
+                    labelText: 'Password Baru',
+                    border: const OutlineInputBorder(),
+                    hintText: 'Masukkan password baru',
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        obscureNewPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          obscureNewPassword = !obscureNewPassword;
+                        });
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // Konfirmasi Password Baru
+                TextField(
+                  controller: confirmPasswordController,
+                  obscureText: obscureConfirmPassword,
+                  decoration: InputDecoration(
+                    labelText: 'Konfirmasi Password Baru',
+                    border: const OutlineInputBorder(),
+                    hintText: 'Masukkan ulang password baru',
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        obscureConfirmPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          obscureConfirmPassword = !obscureConfirmPassword;
+                        });
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                // Validasi
+                if (oldPasswordController.text.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Password lama harus diisi'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                  return;
+                }
+                
+                if (newPasswordController.text.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Password baru harus diisi'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                  return;
+                }
+                
+                if (newPasswordController.text.length < 6) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Password baru minimal 6 karakter'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                  return;
+                }
+                
+                if (newPasswordController.text != confirmPasswordController.text) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Password baru dan konfirmasi tidak cocok'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                  return;
+                }
+                
+                // Verifikasi password lama
+                final userId = await UserPreferences.getUserId();
+                if (userId != null) {
+                  final user = await _authRepository.getUserById(userId);
+                  if (user != null && user['password'] == oldPasswordController.text) {
+                    // Password lama benar, update password baru
+                    final success = await _authRepository.updatePassword(
+                      userId: userId,
+                      newPassword: newPasswordController.text,
+                    );
+                    
+                    if (success && context.mounted) {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Password berhasil diubah'),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    } else if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Gagal mengubah password'),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                    }
+                  } else if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Password lama salah'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                }
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.brandBrown,
+              ),
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    
+    oldPasswordController.dispose();
+    newPasswordController.dispose();
+    confirmPasswordController.dispose();
   }
 
   Future<void> _showEditDialog(String fieldLabel, String fieldKey, String currentValue) async {

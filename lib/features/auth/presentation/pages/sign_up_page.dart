@@ -1,9 +1,49 @@
+/// File: lib/features/auth/presentation/pages/sign_up_page.dart
+/// 
+/// HALAMAN REGISTRASI
+/// ==================
+/// File ini menampilkan halaman registrasi untuk membuat akun baru.
+/// User dapat mendaftar dengan mengisi username, email, nomor HP, dan password.
+/// 
+/// FUNGSI UTAMA:
+/// 1. Menampilkan form registrasi dengan field username, email, phone, password, confirm password
+/// 2. Validasi input user (username min 3 karakter, email valid, password min 6 karakter, password match)
+/// 3. Mendaftarkan user baru melalui AuthRepository.signUp()
+/// 4. Navigate ke HomePage setelah registrasi berhasil
+/// 
+/// INPUT DARI USER:
+/// - Username (TextField, min 3 karakter)
+/// - Email (TextField dengan keyboardType emailAddress, harus valid email)
+/// - Nomor HP (TextField dengan keyboardType phone, min 10 karakter, optional)
+/// - Password (TextField dengan obscureText, min 6 karakter)
+/// - Confirm Password (TextField dengan obscureText, harus sama dengan password)
+/// 
+/// PROSES:
+/// 1. User mengisi form registrasi
+/// 2. Klik tombol "Sign Up"
+/// 3. Validasi form (semua field harus valid)
+/// 4. Memanggil AuthRepository.signUp()
+/// 5. Jika berhasil: Navigate ke HomePage
+/// 6. Jika gagal (username/email sudah ada): Tampilkan error message
+/// 
+/// OUTPUT: Navigate ke HomePage setelah registrasi berhasil
+/// 
+/// VALIDASI:
+/// - Username: Harus diisi, min 3 karakter
+/// - Email: Harus diisi, harus valid email format
+/// - Phone: Harus diisi, min 10 karakter
+/// - Password: Harus diisi, min 6 karakter
+/// - Confirm Password: Harus sama dengan password
+
 import 'package:flutter/material.dart';
 import 'package:kiosk/core/theme/app_theme.dart';
 import 'package:kiosk/features/auth/data/repositories/auth_repository.dart';
 import 'package:kiosk/features/auth/presentation/pages/login_page.dart';
 import 'package:kiosk/features/home/presentation/pages/home_page.dart';
 
+/// Class SignUpPage - Halaman registrasi
+/// 
+/// StatefulWidget karena perlu mengelola state form dan loading.
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
 
@@ -11,18 +51,43 @@ class SignUpPage extends StatefulWidget {
   State<SignUpPage> createState() => _SignUpPageState();
 }
 
+/// State class untuk SignUpPage
+/// 
+/// Mengelola state form, loading, dan password visibility.
 class _SignUpPageState extends State<SignUpPage> {
+  // Controller untuk field username
   final TextEditingController _usernameController = TextEditingController();
+  
+  // Controller untuk field email
   final TextEditingController _emailController = TextEditingController();
+  
+  // Controller untuk field phone
   final TextEditingController _phoneController = TextEditingController();
+  
+  // Controller untuk field password
   final TextEditingController _passwordController = TextEditingController();
+  
+  // Controller untuk field confirm password
   final TextEditingController _confirmPasswordController = TextEditingController();
+  
+  // Key untuk form validation
   final _formKey = GlobalKey<FormState>();
+  
+  // Repository untuk operasi autentikasi
   final AuthRepository _authRepository = AuthRepository();
+  
+  // State untuk menyembunyikan/menampilkan password
   bool _obscurePassword = true;
+  
+  // State untuk menyembunyikan/menampilkan confirm password
   bool _obscureConfirmPassword = true;
+  
+  // State untuk loading indicator
   bool _isLoading = false;
 
+  /// Dispose controllers saat widget dihapus
+  /// 
+  /// Penting untuk mencegah memory leak.
   @override
   void dispose() {
     _usernameController.dispose();
@@ -33,6 +98,18 @@ class _SignUpPageState extends State<SignUpPage> {
     super.dispose();
   }
 
+  /// Method untuk menangani proses registrasi
+  /// 
+  /// PROSES:
+  /// 1. Validasi form
+  /// 2. Set loading state ke true
+  /// 3. Panggil AuthRepository.signUp() dengan data dari form
+  /// 4. Jika berhasil: Navigate ke HomePage
+  /// 5. Jika gagal: Tampilkan pesan error (username/email sudah ada)
+  /// 
+  /// CATATAN:
+  /// - Username dan email harus unique (tidak boleh duplikat)
+  /// - Jika gagal, biasanya karena username atau email sudah terdaftar
   Future<void> _handleSignUp() async {
     if (_formKey.currentState!.validate()) {
       setState(() {

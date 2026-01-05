@@ -3,12 +3,26 @@ import 'package:kiosk/core/theme/app_theme.dart';
 import 'package:kiosk/features/home/presentation/pages/profile_page.dart';
 
 class HomeHeader extends StatelessWidget {
-  const HomeHeader({super.key});
+  final VoidCallback? onMenuPressed;
+
+  const HomeHeader({
+    super.key,
+    this.onMenuPressed,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
+        // Tombol Menu Drawer
+        IconButton(
+          icon: const Icon(Icons.menu),
+          onPressed: onMenuPressed,
+          color: AppColors.brandBrown,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(),
+        ),
+        const SizedBox(width: 16),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -27,24 +41,6 @@ class HomeHeader extends StatelessWidget {
               ).textTheme.bodyMedium?.copyWith(color: Colors.grey[600]),
             ),
           ],
-        ),
-        const Spacer(),
-        GestureDetector(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const ProfilePage()),
-            );
-          },
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.black12),
-            ),
-            padding: const EdgeInsets.all(10),
-            child: const Icon(Icons.person, color: AppColors.brandBrown),
-          ),
         ),
       ],
     );

@@ -1,3 +1,39 @@
+/// File: lib/features/auth/presentation/pages/login_page.dart
+/// 
+/// HALAMAN LOGIN
+/// =============
+/// File ini menampilkan halaman login untuk autentikasi user.
+/// User dapat login menggunakan email atau username beserta password.
+/// 
+/// FUNGSI UTAMA:
+/// 1. Menampilkan form login dengan field email/username dan password
+/// 2. Validasi input user
+/// 3. Autentikasi user melalui AuthRepository
+/// 4. Menyimpan session user setelah login berhasil
+/// 5. Navigate ke HomePage (user biasa) atau AdminPage (admin)
+/// 
+/// INPUT DARI USER:
+/// - Email atau Username (TextField)
+/// - Password (TextField dengan obscureText)
+/// 
+/// PROSES:
+/// 1. User memasukkan email/username dan password
+/// 2. Klik tombol "Sign In"
+/// 3. Validasi form
+/// 4. Memanggil AuthRepository.login()
+/// 5. Jika berhasil:
+///    - Menyimpan user ID dan username ke UserPreferences
+///    - Navigate ke HomePage (jika user biasa) atau AdminPage (jika admin)
+/// 6. Jika gagal: Tampilkan pesan error
+/// 
+/// OUTPUT: Navigate ke halaman home atau admin setelah login berhasil
+/// 
+/// NAVIGASI:
+/// - Jika username = 'admin': Navigate ke AdminPage
+/// - Jika username != 'admin': Navigate ke HomePage
+/// - Klik "Sign Up": Navigate ke SignUpPage
+/// - Klik "Forgot Password?": Navigate ke ForgotPasswordPage
+
 import 'package:flutter/material.dart';
 import 'package:kiosk/core/theme/app_theme.dart';
 import 'package:kiosk/core/utils/user_preferences.dart';
@@ -7,6 +43,9 @@ import 'package:kiosk/features/auth/presentation/pages/forgot_password_page.dart
 import 'package:kiosk/features/auth/presentation/pages/sign_up_page.dart';
 import 'package:kiosk/features/home/presentation/pages/home_page.dart';
 
+/// Class LoginPage - Halaman login
+/// 
+/// StatefulWidget karena perlu mengelola state form dan loading.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -14,14 +53,31 @@ class LoginPage extends StatefulWidget {
   State<LoginPage> createState() => _LoginPageState();
 }
 
+/// State class untuk LoginPage
+/// 
+/// Mengelola state form, loading, dan password visibility.
 class _LoginPageState extends State<LoginPage> {
+  // Controller untuk field email/username
   final TextEditingController _emailOrUsernameController = TextEditingController();
+  
+  // Controller untuk field password
   final TextEditingController _passwordController = TextEditingController();
+  
+  // Key untuk form validation
   final _formKey = GlobalKey<FormState>();
+  
+  // Repository untuk operasi autentikasi
   final AuthRepository _authRepository = AuthRepository();
+  
+  // State untuk menyembunyikan/menampilkan password
   bool _obscurePassword = true;
+  
+  // State untuk loading indicator
   bool _isLoading = false;
 
+  /// Dispose controllers saat widget dihapus
+  /// 
+  /// Penting untuk mencegah memory leak.
   @override
   void dispose() {
     _emailOrUsernameController.dispose();
@@ -29,6 +85,21 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
+  /// Method untuk menangani proses login
+  /// 
+  /// PROSES:
+  /// 1. Validasi form
+  /// 2. Set loading state ke true
+  /// 3. Panggil AuthRepository.login() dengan timeout 10 detik
+  /// 4. Jika berhasil:
+  ///    - Simpan user session ke UserPreferences
+  ///    - Navigate ke HomePage atau AdminPage
+  /// 5. Jika gagal: Tampilkan pesan error
+  /// 
+  /// CATATAN:
+  /// - Timeout 10 detik untuk menghindari loading terlalu lama
+  /// - Admin (username = 'admin') diarahkan ke AdminPage
+  /// - User biasa diarahkan ke HomePage
   Future<void> _handleLogin() async {
     if (_formKey.currentState!.validate()) {
       print('=== LOGIN ATTEMPT START ===');
@@ -75,6 +146,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
             );
           } else {
+            // Navigasi langsung ke HomePage (tanpa bottom nav)
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
